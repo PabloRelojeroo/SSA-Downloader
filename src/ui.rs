@@ -532,7 +532,7 @@ impl App {
                     let hat_base =
                         hat_pos.unwrap_or(Pos2::new(title.rect.left() + 40.0, title.rect.top() + 4.0));
                     ui.painter().set(hat_slot, egui::Shape::Vec(icons::santa_hat(hat_base, 16.0, 0.42)));
-                    ui.label(egui::RichText::new("v2.0").size(10.5).color(th::TEXT_FAINT));
+                    ui.label(egui::RichText::new("v1.0.1").size(10.5).color(th::TEXT_FAINT));
 
                     ui.add_space(20.0);
 

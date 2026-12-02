@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 
-pub const UA: &str = "SSA-Downloader/2.0 (+ssa)";
+pub const UA: &str = "SSA-Downloader/1.0.1 (+ssa)";
 
 const BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
 
@@ -776,16 +776,34 @@ fn cmd_safe(s: &str) -> bool {
 
 #[cfg(windows)]
 fn cmd_run(line: &str, cwd: Option<&Path>) {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
     use std::os::windows::process::CommandExt;
-    const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
-    let mut c = std::process::Command::new("cmd");
-    c.raw_arg("/k");
-    c.raw_arg(line);
-    if let Some(d) = cwd {
-        c.current_dir(d);
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    let wide = |s: &OsStr| -> Vec<u16> { s.encode_wide().chain(Some(0)).collect() };
+    let verb = wide(OsStr::new("runas"));
+    let file = wide(OsStr::new("cmd.exe"));
+    let params: Vec<u16> = format!("/k {line}").encode_utf16().chain(Some(0)).collect();
+    let dir = cwd.map(|p| wide(p.as_os_str()));
+    unsafe {
+        let result = ShellExecuteW(
+            std::ptr::null_mut(),
+            verb.as_ptr(),
+            file.as_ptr(),
+            params.as_ptr(),
+            dir.as_ref().map_or(std::ptr::null(), |d| d.as_ptr()),
+            1,
+        );
+        if result as usize <= 32 {
+            let mut c = std::process::Command::new("cmd");
+            c.raw_arg("/k");
+            c.raw_arg(line);
+            if let Some(d) = cwd {
+                c.current_dir(d);
+            }
+            let _ = c.spawn();
+        }
     }
-    c.creation_flags(CREATE_NEW_CONSOLE);
-    let _ = c.spawn();
 }
 
 #[cfg(not(windows))]
