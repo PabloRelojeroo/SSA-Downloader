@@ -1,0 +1,3 @@
+#define IDI_ICON1 1
+IDI_ICON1 ICON "ssa.ico"
+1 24 "ssa.manifest"
