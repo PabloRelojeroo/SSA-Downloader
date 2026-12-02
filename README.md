@@ -1,4 +1,4 @@
-SSA Downloader
+# SSA Downloader
 
 A Windows desktop app that downloads screenshare and forensics tools, keeps them updated, and launches the common CLI helpers with sensible defaults.
 
