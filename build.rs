@@ -17,22 +17,27 @@ fn main() {
     fs::create_dir_all(&dir).expect("create wallpaper dir");
 
     let still = dir.join("still.jpg").to_string_lossy().into_owned();
-    let status = Command::new("ffmpeg")
-        .args(["-y", "-loglevel", "error", "-ss", "5", "-i"])
-        .arg(&video)
-        .args(["-vf", "scale=3840:2160", "-frames:v", "1", "-q:v", "8", &still])
-        .status()
-        .expect("ffmpeg is required to decode the wallpaper video");
-    assert!(status.success(), "ffmpeg failed to decode the wallpaper still");
-
     let blur = dir.join("blur.jpg").to_string_lossy().into_owned();
-    let status = Command::new("ffmpeg")
-        .args(["-y", "-loglevel", "error", "-ss", "5", "-i"])
-        .arg(&video)
-        .args(["-vf", "scale=960:-2,gblur=sigma=20", "-frames:v", "1", "-q:v", "10", &blur])
-        .status()
-        .expect("ffmpeg is required to decode the wallpaper blur");
-    assert!(status.success(), "ffmpeg failed to decode the wallpaper blur");
+    if video.exists() {
+        let status = Command::new("ffmpeg")
+            .args(["-y", "-loglevel", "error", "-ss", "5", "-i"])
+            .arg(&video)
+            .args(["-vf", "scale=3840:2160", "-frames:v", "1", "-q:v", "8", &still])
+            .status()
+            .expect("ffmpeg is required to decode the wallpaper video");
+        assert!(status.success(), "ffmpeg failed to decode the wallpaper still");
+
+        let status = Command::new("ffmpeg")
+            .args(["-y", "-loglevel", "error", "-ss", "5", "-i"])
+            .arg(&video)
+            .args(["-vf", "scale=960:-2,gblur=sigma=20", "-frames:v", "1", "-q:v", "10", &blur])
+            .status()
+            .expect("ffmpeg is required to decode the wallpaper blur");
+        assert!(status.success(), "ffmpeg failed to decode the wallpaper blur");
+    } else {
+        fs::copy(root.join("assets/bg.jpg"), &still).expect("fallback wallpaper still");
+        fs::copy(root.join("assets/bg_blur.jpg"), &blur).expect("fallback wallpaper blur");
+    }
 
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         embed_resource::compile("assets/ssa.rc", embed_resource::NONE);
